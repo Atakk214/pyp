@@ -9,10 +9,14 @@
         <module name="sistema-pyp-framework" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="sistema-pyp-web" target="21" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="sistema-pyp-framework" options="-parameters" />
+      <module name="sistema-pyp-web" options="-parameters" />
     </option>
   </component>
 </project>

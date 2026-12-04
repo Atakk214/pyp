@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema PyP — Panel del Personal de Salud</title>
+    <link rel="stylesheet" th:href="@{/css/sistema-pyp.css}">
+</head>
+<body>
+
+<header class="navbar">
+    <a th:href="@{/salud}" class="navbar-brand">
+        <h1>Sistema PyP</h1>
+        <span>Panel Personal de Salud</span>
+    </a>
+    <nav class="navbar-nav">
+        <a th:href="@{/salud}" class="nav-link active">Panel Clínico PyP</a>
+        <a th:href="@{/usuarios}" class="nav-link">Gestión de Usuarios</a>
+        <a th:href="@{/api/v1/usuarios}" target="_blank" class="nav-link">API REST (Móvil)</a>
+        <a th:href="@{/logout}" class="nav-link nav-link-logout" id="btn-logout">Cerrar Sesión</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${mensajeExito != null}" class="alert alert-success" role="alert">
+        <span th:text="${mensajeExito}">Operación exitosa</span>
+    </div>
+    <div th:if="${mensajeError != null}" class="alert alert-danger" role="alert">
+        <span th:text="${mensajeError}">Error</span>
+    </div>
+
+    <!-- INDICADORES GENERALES EN TIEMPO REAL DESDE MYSQL -->
+    <section class="metrics-grid">
+        <div class="metric-card total">
+            <span class="metric-title">Total Usuarios</span>
+            <span class="metric-value" th:text="${totalUsuarios}">0</span>
+            <span class="metric-subtitle">Base de datos MySQL 'sistema_pyp'</span>
+        </div>
+        <div class="metric-card pacientes">
+            <span class="metric-title">Pacientes Activos</span>
+            <span class="metric-value" th:text="${totalPacientes}">0</span>
+            <span class="metric-subtitle">Seguimiento Promoción y Prevención</span>
+        </div>
+        <div class="metric-card salud">
+            <span class="metric-title">Personal de Salud</span>
+            <span class="metric-value" th:text="${totalSalud}">0</span>
+            <span class="metric-subtitle">Médicos y especialistas</span>
+        </div>
+        <div class="metric-card alerta">
+            <span class="metric-title">Registros de Síntomas</span>
+            <span class="metric-value" th:text="${totalSintomas}">0</span>
+            <span class="metric-subtitle">Historial clínico en MySQL</span>
+        </div>
+    </section>
+
+    <div class="panel-grid">
+        <!-- COLUMNA LATERAL: PROFESIONAL Y BUSCADOR DE PACIENTES -->
+        <aside>
+            <section class="profile-card salud-theme">
+                <span class="badge" style="background: rgba(255,255,255,0.22); color: #fff; margin-bottom: 0.6rem;">
+                    PERSONAL DE SALUD
+                </span>
+                <h2 th:text="${profesional.nombre}">Dr. Carlos Mendoza</h2>
+                <p class="profile-detail"><strong>Documento:</strong> <span th:text="${profesional.idUsuario}">2001</span></p>
+                <p class="profile-detail"><strong>Usuario:</strong> <span th:text="${profesional.username}">dr.carlos</span></p>
+                <p class="profile-detail"><strong>Correo:</strong> <span th:text="${profesional.correo}">correo</span></p>
+            </section>
+
+            <section class="section-card">
+                <h3 class="section-title">Buscar Paciente (MySQL)</h3>
+                <p class="section-subtitle">Seleccione un paciente para consultar y gestionar su seguimiento PyP.</p>
+
+                <form th:action="@{/salud}" method="get" style="display: flex; gap: 0.45rem; margin-bottom: 0.9rem;">
+                    <input type="text" name="q" th:value="${criterioBusqueda}" placeholder="Nombre del paciente..." class="form-control">
+                    <button type="submit" class="btn btn-primary btn-sm">Buscar</button>
+                    <a th:if="${criterioBusqueda != ''}" th:href="@{/salud}" class="btn btn-secondary btn-sm">Todos</a>
+                </form>
+
+                <div class="patient-selector-list">
+                    <a th:each="p : ${pacientes}"
+                       th:href="@{/salud(pacienteId=${p.idUsuario})}"
+                       class="patient-item"
+                       th:classappend="${pacienteSeleccionado != null && pacienteSeleccionado.idUsuario == p.idUsuario} ? 'active' : ''">
+                        <div>
+                            <strong th:text="${p.nombre}">Paciente</strong>
+                            <small th:text="'Doc: ' + ${p.idUsuario} + ' · ' + ${p.edad} + ' años'">Doc</small>
+                        </div>
+                        <span class="badge badge-paciente">Ver</span>
+                    </a>
+                    <div th:if="${#lists.isEmpty(pacientes)}" style="color: var(--text-muted); font-size: 0.85rem;">
+                        No se encontraron pacientes con ese criterio.
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- COLUMNA PRINCIPAL: HISTORIAL CLÍNICO Y CRUD DEL PACIENTE SELECCIONADO -->
+        <div th:if="${pacienteSeleccionado != null}">
+            <section class="section-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                    <div>
+                        <h2 style="font-size: 1.25rem;" th:text="'Seguimiento Clínico: ' + ${pacienteSeleccionado.nombre}">Paciente</h2>
+                        <p style="font-size: 0.86rem; color: var(--text-muted);"
+                           th:text="'Documento: ' + ${pacienteSeleccionado.idUsuario} + ' · Edad: ' + ${pacienteSeleccionado.edad} + ' años · Tel: ' + ${pacienteSeleccionado.telefono} + ' · Intensidad promedio: ' + ${promedioIntensidad} + '/10'">
+                        </p>
+                    </div>
+                    <a th:href="@{/usuarios/editar/{id}(id=${pacienteSeleccionado.idUsuario})}" class="btn btn-secondary btn-sm">
+                        Editar Datos del Paciente
+                    </a>
+                </div>
+            </section>
+
+            <!-- FORMULARIO CLÍNICO PARA REGISTRAR / EDITAR SÍNTOMA DEL PACIENTE -->
+            <section class="section-card">
+                <h3 class="section-title" th:text="${modoEdicionSintoma} ? 'Actualizar Registro Clínico PyP' : 'Registrar Evolución / Síntoma del Paciente'">
+                    Registrar Evolución / Síntoma
+                </h3>
+                <p class="section-subtitle">Las inserciones, actualizaciones y eliminaciones impactan directamente la tabla <code>sintoma</code> en MySQL.</p>
+
+                <div th:if="${mensajeErrorSintoma != null}" class="alert alert-danger" role="alert">
+                    <span th:text="${mensajeErrorSintoma}">Error</span>
+                </div>
+
+                <form th:action="@{/salud/sintomas/guardar}" th:object="${sintomaForm}" method="post" novalidate id="form-salud-sintoma">
+                    <input type="hidden" th:field="*{idSintoma}">
+                    <input type="hidden" th:field="*{idUsuario}">
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="sintoma" class="form-label">Síntoma o Hallazgo Clínico (*)</label>
+                            <input type="text" id="sintoma" th:field="*{sintoma}"
+                                   placeholder="Ej: Control presión arterial o Cefalea" class="form-control"
+                                   th:classappend="${#fields.hasErrors('sintoma')} ? 'is-invalid' : ''">
+                            <span class="form-text-error" th:if="${#fields.hasErrors('sintoma')}" th:errors="*{sintoma}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="intensidad" class="form-label">Intensidad / Severidad (0 a 10) (*)</label>
+                            <input type="text" inputmode="numeric" id="intensidad" th:field="*{intensidad}"
+                                   placeholder="Ej: 4" class="form-control"
+                                   th:classappend="${#fields.hasErrors('intensidad')} ? 'is-invalid' : ''">
+                            <span class="form-text-error" th:if="${#fields.hasErrors('intensidad')}" th:errors="*{intensidad}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fecha" class="form-label">Fecha de Valoración (*)</label>
+                            <input type="date" id="fecha" th:field="*{fecha}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('fecha')} ? 'is-invalid' : ''">
+                            <span class="form-text-error" th:if="${#fields.hasErrors('fecha')}" th:errors="*{fecha}"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="hora" class="form-label">Hora (*)</label>
+                            <input type="time" id="hora" th:field="*{hora}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('hora')} ? 'is-invalid' : ''">
+                            <span class="form-text-error" th:if="${#fields.hasErrors('hora')}" th:errors="*{hora}"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="observaciones" class="form-label">Observaciones Clínicas</label>
+                        <input type="text" id="observaciones" th:field="*{observaciones}"
+                               placeholder="Indicaciones de seguimiento o control PyP" class="form-control"
+                               th:classappend="${#fields.hasErrors('observaciones')} ? 'is-invalid' : ''">
+                        <span class="form-text-error" th:if="${#fields.hasErrors('observaciones')}" th:errors="*{observaciones}"></span>
+                    </div>
+
+                    <div class="form-actions" style="margin-top: 0.75rem; padding-top: 0.75rem;">
+                        <a th:if="${modoEdicionSintoma}" th:href="@{/salud(pacienteId=${pacienteSeleccionado.idUsuario})}" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-success" id="btn-guardar-clinico">
+                            <span th:text="${modoEdicionSintoma} ? 'Actualizar Registro' : 'Guardar Registro en MySQL'">Guardar Registro</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- TABLA DE REGISTROS DEL PACIENTE -->
+            <section class="section-card">
+                <h3 class="section-title">Historial de Síntomas del Paciente</h3>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Fecha / Hora</th>
+                            <th>Hallazgo / Síntoma</th>
+                            <th>Intensidad</th>
+                            <th>Observaciones</th>
+                            <th style="text-align: center;">Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${sintomasPaciente}">
+                            <td th:text="${s.fecha} + ' ' + ${s.hora}">Fecha</td>
+                            <td style="font-weight: 600;" th:text="${s.sintoma}">Síntoma</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${s.intensidad >= 7} ? 'badge-alta' : (${s.intensidad >= 4} ? 'badge-media' : 'badge-baja')"
+                                      th:text="${s.intensidad} + '/10'">4/10</span>
+                            </td>
+                            <td th:text="${s.observaciones != null && !s.observaciones.isEmpty() ? s.observaciones : 'Sin observaciones'}">Obs</td>
+                            <td style="text-align: center; white-space: nowrap;">
+                                <a th:href="@{/salud/sintomas/editar/{id}(id=${s.idSintoma})}" class="btn btn-secondary btn-sm">Editar</a>
+                                <a th:href="@{/salud/sintomas/eliminar/{id}(id=${s.idSintoma},pacienteId=${pacienteSeleccionado.idUsuario})}"
+                                   onclick="return confirm('¿Eliminar este registro clínico de MySQL?');"
+                                   class="btn btn-danger btn-sm">Eliminar</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(sintomasPaciente)}">
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                                Este paciente no tiene síntomas registrados.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- EMITIR ALERTA PREVENTIVA -->
+            <section class="section-card">
+                <h3 class="section-title">Emitir Alerta Preventiva</h3>
+                <p class="section-subtitle">Envía recomendaciones o alertas prioritarias al panel del paciente (tabla <code>alerta</code>).</p>
+
+                <form th:action="@{/salud/alertas/guardar}" method="post"
+                      style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 0.6rem; margin-bottom: 1rem;">
+                    <input type="hidden" name="idUsuario" th:value="${pacienteSeleccionado.idUsuario}">
+                    <input type="text" name="mensaje" placeholder="Mensaje preventivo o cita de control..." class="form-control">
+                    <select name="nivel" class="form-control">
+                        <option value="BAJA">Prioridad BAJA</option>
+                        <option value="MEDIA" selected>Prioridad MEDIA</option>
+                        <option value="ALTA">Prioridad ALTA</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" id="btn-emitir-alerta">Emitir Alerta</button>
+                </form>
+
+                <div th:each="a : ${alertasPaciente}" style="padding: 0.65rem 0.85rem; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <small style="color: var(--text-muted);" th:text="${a.fecha} + ' ' + ${a.hora}"></small>
+                        <div style="font-size: 0.88rem;" th:text="${a.mensaje}"></div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="${a.nivel == 'ALTA'} ? 'badge-alta' : (${a.nivel == 'MEDIA'} ? 'badge-media' : 'badge-baja')"
+                          th:text="${a.nivel}">MEDIA</span>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer class="footer">
+    <strong>Sistema PyP</strong> &copy; 2026 — SENA ADSO Ficha 3336045 | Desarrollado por: <strong>Angie Garzón &amp; Linyermar Altuzarra</strong>
+</footer>
+
+</body>
+</html>

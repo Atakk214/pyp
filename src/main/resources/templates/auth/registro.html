@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema PyP — Registro de Usuario</title>
+    <link rel="stylesheet" th:href="@{/css/sistema-pyp.css}">
+</head>
+<body>
+<div class="auth-wrapper">
+    <div class="auth-card wide">
+        <div class="auth-header">
+            <div class="auth-logo">PyP</div>
+            <h1>Registro en Sistema PyP</h1>
+            <p>Complete sus datos personales para crear su cuenta en la base de datos MySQL</p>
+        </div>
+
+        <div th:if="${mensajeError != null}" class="alert alert-danger" role="alert">
+            <span th:text="${mensajeError}">Error de registro</span>
+        </div>
+
+        <form th:action="@{/registro}" th:object="${usuario}" method="post" novalidate>
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="idUsuario" class="form-label">Número de Documento (*)</label>
+                    <input type="text" id="idUsuario" th:field="*{idUsuario}"
+                           placeholder="Ej: 1098765432" class="form-control"
+                           th:classappend="${#fields.hasErrors('idUsuario')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('idUsuario')}" th:errors="*{idUsuario}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre" class="form-label">Nombre Completo (*)</label>
+                    <input type="text" id="nombre" th:field="*{nombre}"
+                           placeholder="Ej: Laura Camila Gómez" class="form-control"
+                           th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="fechaNacimiento" class="form-label">Fecha de Nacimiento (*)</label>
+                    <input type="date" id="fechaNacimiento" th:field="*{fechaNacimiento}"
+                           class="form-control"
+                           th:classappend="${#fields.hasErrors('fechaNacimiento')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('fechaNacimiento')}" th:errors="*{fechaNacimiento}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="edad" class="form-label">Edad (0 a 120 años) (*)</label>
+                    <input type="text" inputmode="numeric" id="edad" th:field="*{edad}"
+                           placeholder="Ej: 24" class="form-control"
+                           th:classappend="${#fields.hasErrors('edad')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('edad')}" th:errors="*{edad}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="sexo" class="form-label">Género / Sexo Biológico (*)</label>
+                    <select id="sexo" th:field="*{sexo}" class="form-control"
+                            th:classappend="${#fields.hasErrors('sexo')} ? 'is-invalid' : ''">
+                        <option value="">-- Seleccione --</option>
+                        <option value="FEMENINO">Femenino</option>
+                        <option value="MASCULINO">Masculino</option>
+                        <option value="OTRO">Otro</option>
+                    </select>
+                    <span class="form-text-error" th:if="${#fields.hasErrors('sexo')}" th:errors="*{sexo}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="telefono" class="form-label">Teléfono de Contacto (*)</label>
+                    <input type="text" id="telefono" th:field="*{telefono}"
+                           placeholder="Ej: 3124567890" class="form-control"
+                           th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="correo" class="form-label">Correo Electrónico (*)</label>
+                    <input type="text" id="correo" th:field="*{correo}"
+                           placeholder="Ej: usuario@correo.com" class="form-control"
+                           th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="pais" class="form-label">País de Residencia (*)</label>
+                    <input type="text" id="pais" th:field="*{pais}"
+                           placeholder="Ej: Colombia" class="form-control"
+                           th:classappend="${#fields.hasErrors('pais')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('pais')}" th:errors="*{pais}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="tipoUsuario" class="form-label">Rol en el Sistema PyP (*)</label>
+                    <select id="tipoUsuario" th:field="*{tipoUsuario}" class="form-control"
+                            th:classappend="${#fields.hasErrors('tipoUsuario')} ? 'is-invalid' : ''">
+                        <option value="">-- Seleccione un Rol --</option>
+                        <option value="PACIENTE">PACIENTE</option>
+                        <option value="PERSONAL_SALUD">PERSONAL_SALUD</option>
+                    </select>
+                    <span class="form-text-error" th:if="${#fields.hasErrors('tipoUsuario')}" th:errors="*{tipoUsuario}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="username" class="form-label">Nombre de Usuario (*)</label>
+                    <input type="text" id="username" th:field="*{username}"
+                           placeholder="Ej: laura.gomez" class="form-control"
+                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Contraseña (mín. 4 caracteres) (*)</label>
+                    <input type="password" id="password" th:field="*{password}"
+                           placeholder="Ingrese contraseña" class="form-control"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmarPassword" class="form-label">Confirmar Contraseña (*)</label>
+                    <input type="password" id="confirmarPassword" name="confirmarPassword"
+                           placeholder="Repita su contraseña" class="form-control"
+                           th:classappend="${errorConfirmarPassword != null} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${errorConfirmarPassword != null}" th:text="${errorConfirmarPassword}"></span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a th:href="@{/login}" class="btn btn-secondary">Volver al Inicio de Sesión</a>
+                <button type="submit" class="btn btn-success" id="btn-registrar">
+                    Registrar Cuenta
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

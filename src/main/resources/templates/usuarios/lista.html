@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema PyP — Gestión de Usuarios y Pacientes</title>
+    <link rel="stylesheet" th:href="@{/css/sistema-pyp.css}">
+</head>
+<body>
+
+<header class="navbar">
+    <a th:href="@{/usuarios}" class="navbar-brand">
+        <h1>Sistema PyP</h1>
+        <span>Gestión de Usuarios MySQL</span>
+    </a>
+    <nav class="navbar-nav">
+        <a th:href="@{/salud}" class="nav-link">Panel Salud</a>
+        <a th:href="@{/usuarios}" class="nav-link active">Usuarios</a>
+        <a th:href="@{/api/v1/usuarios}" target="_blank" class="nav-link">API REST (Móvil)</a>
+        <a th:href="@{/logout}" class="nav-link nav-link-logout">Cerrar Sesión</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${mensajeExito != null}" class="alert alert-success" role="alert">
+        <span th:text="${mensajeExito}">Operación realizada con éxito</span>
+    </div>
+    <div th:if="${mensajeError != null}" class="alert alert-danger" role="alert">
+        <span th:text="${mensajeError}">Ocurrió un error en la operación</span>
+    </div>
+
+    <section class="metrics-grid">
+        <div class="metric-card total">
+            <span class="metric-title">Total Registrados</span>
+            <span class="metric-value" th:text="${#lists.size(usuarios)}">0</span>
+            <span class="metric-subtitle">Base de datos MySQL 'sistema_pyp'</span>
+        </div>
+        <div class="metric-card pacientes">
+            <span class="metric-title">Pacientes Activos</span>
+            <span class="metric-value" th:text="${totalPacientes}">0</span>
+            <span class="metric-subtitle">Programa de Promoción y Prevención</span>
+        </div>
+        <div class="metric-card salud">
+            <span class="metric-title">Personal de Salud</span>
+            <span class="metric-value" th:text="${totalSalud}">0</span>
+            <span class="metric-subtitle">Médicos, enfermeros y especialistas</span>
+        </div>
+    </section>
+
+    <section class="action-card">
+        <form th:action="@{/usuarios}" method="get" class="search-form">
+            <input type="text" name="q" th:value="${criterioBusqueda}"
+                   placeholder="Buscar por nombre o apellido..." class="form-control">
+            <button type="submit" class="btn btn-secondary">Buscar</button>
+            <a th:if="${criterioBusqueda != null}" th:href="@{/usuarios}" class="btn btn-secondary">Limpiar</a>
+        </form>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a th:href="@{/usuarios}" class="btn btn-secondary btn-sm">Todos</a>
+            <a th:href="@{/usuarios(filtro='PACIENTE')}" class="btn btn-secondary btn-sm">Solo Pacientes</a>
+            <a th:href="@{/usuarios(filtro='PERSONAL_SALUD')}" class="btn btn-secondary btn-sm">Personal Salud</a>
+            <a th:href="@{/usuarios/nuevo}" class="btn btn-primary" id="btn-nuevo-usuario">
+                + Registrar Usuario
+            </a>
+        </div>
+    </section>
+
+    <section class="table-card">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Documento</th>
+                    <th>Nombre Completo</th>
+                    <th>Usuario</th>
+                    <th>Rol PyP</th>
+                    <th>Fecha Nac.</th>
+                    <th>Edad</th>
+                    <th>Teléfono</th>
+                    <th>Correo</th>
+                    <th style="text-align: center;">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td style="font-weight: 600;" th:text="${u.idUsuario}">1001</td>
+                    <td th:text="${u.nombre}">Nombre Ejemplo</td>
+                    <td th:text="${u.username}">usuario</td>
+                    <td>
+                        <span th:if="${u.tipoUsuario == 'PACIENTE'}" class="badge badge-paciente">PACIENTE</span>
+                        <span th:if="${u.tipoUsuario == 'PERSONAL_SALUD'}" class="badge badge-salud">PERSONAL SALUD</span>
+                    </td>
+                    <td th:text="${u.fechaNacimiento != null ? u.fechaNacimiento : 'N/A'}">2000-01-01</td>
+                    <td><span th:text="${u.edad}">25</span> años</td>
+                    <td th:text="${u.telefono}">3001234567</td>
+                    <td th:text="${u.correo}">correo</td>
+                    <td style="text-align: center; white-space: nowrap;">
+                        <a th:href="@{/usuarios/editar/{id}(id=${u.idUsuario})}" class="btn btn-secondary btn-sm">Editar</a>
+                        <a th:href="@{/usuarios/eliminar/{id}(id=${u.idUsuario})}"
+                           onclick="return confirm('¿Está seguro de eliminar este usuario del Sistema PyP?');"
+                           class="btn btn-danger btn-sm">Eliminar</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                    <td colspan="9" style="text-align: center; padding: 2rem; color: #64748b;">
+                        No se encontraron usuarios registrados en el sistema.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <strong>Sistema PyP</strong> &copy; 2026 — SENA ADSO Ficha 3336045 | Desarrollado por: <strong>Angie Garzón &amp; Linyermar Altuzarra</strong>
+</footer>
+
+</body>
+</html>

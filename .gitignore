@@ -1,0 +1,42 @@
+# Maven / Spring Boot
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+build/
+
+# Bases de datos locales y temporales
+datos/
+*.mv.db
+*.trace.db
+
+# Sistema Operativo y Herramientas
+.DS_Store
+Thumbs.db
+node_modules/
+skills/
+
+# Entregables empaquetados (se entregan fuera del repositorio)
+*.docx
+*.doc
+*.zip
+*.rar
+LINYERMAR_ALTUZARRA_AA3_EV02/
+GA7-220501096-AA3-EV02_Informe_Pruebas.md

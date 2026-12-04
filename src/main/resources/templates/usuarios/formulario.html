@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo}">Sistema PyP — Formulario de Usuario</title>
+    <link rel="stylesheet" th:href="@{/css/sistema-pyp.css}">
+</head>
+<body>
+
+<header class="navbar">
+    <a th:href="@{/usuarios}" class="navbar-brand">
+        <h1>Sistema PyP</h1>
+        <span>Gestión de Usuarios MySQL</span>
+    </a>
+    <nav class="navbar-nav">
+        <a th:href="@{/usuarios}" class="nav-link">&larr; Volver a la Lista</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${mensajeError != null}" class="alert alert-danger" role="alert">
+        <span th:text="${mensajeError}">Error al procesar el usuario</span>
+    </div>
+
+    <section class="form-card">
+        <div class="form-header">
+            <h2 th:text="${titulo}">Registrar Nuevo Usuario / Paciente</h2>
+            <p>Complete la información demográfica y clínica requerida para el Sistema de Promoción y Prevención.</p>
+        </div>
+
+        <form th:action="${modoEdicion} ? @{/usuarios/actualizar} : @{/usuarios/guardar}"
+              th:object="${usuario}" method="post" novalidate>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="idUsuario" class="form-label">Número de Documento (*)</label>
+                    <input type="text" id="idUsuario" th:field="*{idUsuario}"
+                           th:readonly="${modoEdicion}"
+                           placeholder="Ej: 1020304050" class="form-control"
+                           th:classappend="${#fields.hasErrors('idUsuario')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('idUsuario')}" th:errors="*{idUsuario}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="nombre" class="form-label">Nombre Completo (*)</label>
+                    <input type="text" id="nombre" th:field="*{nombre}"
+                           placeholder="Ej: Angie Garzón" class="form-control"
+                           th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="fechaNacimiento" class="form-label">Fecha de Nacimiento (*)</label>
+                    <input type="date" id="fechaNacimiento" th:field="*{fechaNacimiento}" class="form-control"
+                           th:classappend="${#fields.hasErrors('fechaNacimiento')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('fechaNacimiento')}" th:errors="*{fechaNacimiento}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="edad" class="form-label">Edad (0 a 120 años) (*)</label>
+                    <input type="text" inputmode="numeric" id="edad" th:field="*{edad}"
+                           placeholder="Ej: 22" class="form-control"
+                           th:classappend="${#fields.hasErrors('edad')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('edad')}" th:errors="*{edad}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="tipoUsuario" class="form-label">Rol en el Sistema PyP (*)</label>
+                    <select id="tipoUsuario" th:field="*{tipoUsuario}" class="form-control"
+                            th:classappend="${#fields.hasErrors('tipoUsuario')} ? 'is-invalid' : ''">
+                        <option value="">-- Seleccione un Rol --</option>
+                        <option value="PACIENTE">PACIENTE</option>
+                        <option value="PERSONAL_SALUD">PERSONAL_SALUD</option>
+                    </select>
+                    <span class="form-text-error" th:if="${#fields.hasErrors('tipoUsuario')}" th:errors="*{tipoUsuario}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="sexo" class="form-label">Género / Sexo Biológico (*)</label>
+                    <select id="sexo" th:field="*{sexo}" class="form-control"
+                            th:classappend="${#fields.hasErrors('sexo')} ? 'is-invalid' : ''">
+                        <option value="">-- Seleccione --</option>
+                        <option value="FEMENINO">Femenino</option>
+                        <option value="MASCULINO">Masculino</option>
+                        <option value="OTRO">Otro</option>
+                    </select>
+                    <span class="form-text-error" th:if="${#fields.hasErrors('sexo')}" th:errors="*{sexo}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="telefono" class="form-label">Teléfono de Contacto (*)</label>
+                    <input type="text" id="telefono" th:field="*{telefono}"
+                           placeholder="Ej: 3001234567" class="form-control"
+                           th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="correo" class="form-label">Correo Electrónico (*)</label>
+                    <input type="text" id="correo" th:field="*{correo}"
+                           placeholder="Ej: paciente@correo.com" class="form-control"
+                           th:classappend="${#fields.hasErrors('correo')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="pais" class="form-label">País de Residencia (*)</label>
+                    <input type="text" id="pais" th:field="*{pais}"
+                           placeholder="Ej: Colombia" class="form-control"
+                           th:classappend="${#fields.hasErrors('pais')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('pais')}" th:errors="*{pais}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="username" class="form-label">Nombre de Usuario (*)</label>
+                    <input type="text" id="username" th:field="*{username}"
+                           placeholder="Ej: usuario.pyp" class="form-control"
+                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="password" class="form-label">
+                        <span th:text="${modoEdicion} ? 'Nueva Contraseña (dejar vacía para mantener la actual)' : 'Contraseña (*)'">Contraseña</span>
+                    </label>
+                    <input type="password" id="password" th:field="*{password}"
+                           placeholder="Mínimo 4 caracteres" class="form-control"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''">
+                    <span class="form-text-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a th:href="@{/usuarios}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-success" id="btn-guardar-usuario">
+                    <span th:text="${modoEdicion} ? 'Actualizar Datos' : 'Guardar Usuario'">Guardar</span>
+                </button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<footer class="footer">
+    <strong>Sistema PyP</strong> &copy; 2026 — SENA ADSO Ficha 3336045 | Desarrollado por: <strong>Angie Garzón &amp; Linyermar Altuzarra</strong>
+</footer>
+
+</body>
+</html>

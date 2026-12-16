@@ -142,6 +142,20 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!--
+          ======================================================================
+          8. SPRING SECURITY CRYPTO: HASH DE CONTRASEÑAS CON BCRYPT
+          ======================================================================
+          - Provee BCryptPasswordEncoder para generar y verificar el hash de
+            contraseñas con BCrypt de forma segura.
+          - No activa filtros globales de Spring Security, conservando sin
+            alteraciones las vistas Thymeleaf y el flujo actual del proyecto.
+        -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

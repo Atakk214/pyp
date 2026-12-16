@@ -138,4 +138,114 @@ class UsuarioServiceTest {
         sintomaService.eliminar(guardado.getIdSintoma());
         assertEquals(0, sintomaService.listarPorUsuario("1004").size());
     }
+
+    @Test
+    @DisplayName("CP07 - Debe almacenar la contraseña con hash BCrypt y validar autenticación correcta e incorrecta")
+    void debeGuardarPasswordConHashBcryptYAutenticar() {
+        Usuario paciente = new Usuario(
+                "4001", "Laura Prueba", LocalDate.of(2002, 4, 15), "FEMENINO", 24,
+                "3123456789", "laura.prueba@sistemapyp.edu.co", "Colombia",
+                "laura.prueba", "ClaveSegura2026", "PACIENTE"
+        );
+
+        Usuario guardado = usuarioService.registrar(paciente);
+
+        // La contraseña almacenada no debe quedar en texto plano y debe tener formato BCrypt
+        assertNotEquals("ClaveSegura2026", guardado.getPassword());
+        assertTrue(guardado.getPassword().startsWith("$2a$")
+                || guardado.getPassword().startsWith("$2b$")
+                || guardado.getPassword().startsWith("$2y$"));
+        assertEquals(60, guardado.getPassword().length());
+
+        // Autenticación correcta por username y por documento
+        assertTrue(usuarioService.autenticar("laura.prueba", "ClaveSegura2026").isPresent());
+        assertTrue(usuarioService.autenticar("4001", "ClaveSegura2026").isPresent());
+
+        // Autenticación incorrecta con clave errónea o usuario inexistente
+        assertTrue(usuarioService.autenticar("laura.prueba", "ClaveIncorrecta").isEmpty());
+        assertTrue(usuarioService.autenticar("usuario.no.existe", "ClaveSegura2026").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CP08 - Debe rechazar el registro si la contraseña viene vacía o nula")
+    void debeRechazarRegistroSinPassword() {
+        Usuario sinClave = new Usuario(
+                "4002", "Pedro SinClave", LocalDate.of(1998, 7, 10), "MASCULINO", 28,
+                "3100001111", "pedro@sistemapyp.edu.co", "Colombia",
+                "pedro.sinclave", "   ", "PACIENTE"
+        );
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> usuarioService.registrar(sinClave)
+        );
+        assertTrue(ex.getMessage().contains("La contraseña es obligatoria"));
+    }
+
+    @Test
+    @DisplayName("CP09 - Debe actualizar usuario sin cambiar contraseña y sin volver a generar hash")
+    void debeActualizarSinCambiarPasswordSinDobleHash() {
+        Usuario paciente = new Usuario(
+                "4003", "Sofia Prueba", LocalDate.of(2001, 2, 20), "FEMENINO", 25,
+                "3151112233", "sofia@sistemapyp.edu.co", "Colombia",
+                "sofia.prueba", "MiClave123", "PACIENTE"
+        );
+        Usuario registrado = usuarioService.registrar(paciente);
+        String hashOriginal = registrado.getPassword();
+
+        // Caso A: actualización enviando contraseña vacía (como hace el formulario de edición)
+        Usuario datosEditados = new Usuario(
+                "4003", "Sofia Prueba Actualizada", LocalDate.of(2001, 2, 20), "FEMENINO", 25,
+                "3204445566", "sofia@sistemapyp.edu.co", "Colombia",
+                "sofia.prueba", "", "PACIENTE"
+        );
+        Usuario actualizadoVacio = usuarioService.actualizar(datosEditados);
+        assertEquals(hashOriginal, actualizadoVacio.getPassword());
+        assertTrue(usuarioService.autenticar("sofia.prueba", "MiClave123").isPresent());
+
+        // Caso B: actualización conservando el hash ya almacenado en el objeto (evita doble hash)
+        actualizadoVacio.setPais("Peru");
+        Usuario actualizadoMismoHash = usuarioService.actualizar(actualizadoVacio);
+        assertEquals(hashOriginal, actualizadoMismoHash.getPassword());
+        assertTrue(usuarioService.autenticar("sofia.prueba", "MiClave123").isPresent());
+    }
+
+    @Test
+    @DisplayName("CP10 - Debe actualizar usuario con nueva contraseña usando hash BCrypt")
+    void debeActualizarConNuevaPasswordConHashBcrypt() {
+        Usuario paciente = new Usuario(
+                "4004", "Andres Prueba", LocalDate.of(1999, 9, 9), "MASCULINO", 27,
+                "3167778899", "andres@sistemapyp.edu.co", "Colombia",
+                "andres.prueba", "ClaveAnterior1", "PACIENTE"
+        );
+        Usuario registrado = usuarioService.registrar(paciente);
+        String hashAnterior = registrado.getPassword();
+
+        Usuario conNuevaClave = new Usuario(
+                "4004", "Andres Prueba", LocalDate.of(1999, 9, 9), "MASCULINO", 27,
+                "3167778899", "andres@sistemapyp.edu.co", "Colombia",
+                "andres.prueba", "ClaveNueva2026", "PACIENTE"
+        );
+        Usuario actualizado = usuarioService.actualizar(conNuevaClave);
+
+        assertNotEquals("ClaveNueva2026", actualizado.getPassword());
+        assertNotEquals(hashAnterior, actualizado.getPassword());
+        assertTrue(usuarioService.autenticar("andres.prueba", "ClaveNueva2026").isPresent());
+        assertTrue(usuarioService.autenticar("andres.prueba", "ClaveAnterior1").isEmpty());
+    }
+
+    @Test
+    @DisplayName("CP11 - Debe mantener compatibilidad temporal con cuentas ficticias anteriores sin hash")
+    void debeMantenerCompatibilidadTemporalConCuentaAnteriorSinHash() {
+        // Se guarda directo en el repositorio simulando un registro antiguo en MySQL sin hash
+        Usuario cuentaAntigua = new Usuario(
+                "4005", "Cuenta Antigua Ficticia", LocalDate.of(1995, 5, 5), "FEMENINO", 31,
+                "3170009988", "antigua@sistemapyp.edu.co", "Colombia",
+                "cuenta.antigua", "claveAntiguaDemo", "PACIENTE"
+        );
+        usuarioRepository.save(cuentaAntigua);
+
+        assertTrue(usuarioService.autenticar("cuenta.antigua", "claveAntiguaDemo").isPresent());
+        assertTrue(usuarioService.autenticar("cuenta.antigua", "otraClave").isEmpty());
+    }
 }

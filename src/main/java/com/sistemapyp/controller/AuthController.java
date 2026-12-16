@@ -95,6 +95,9 @@ public class AuthController {
             RedirectAttributes redirectAttributes,
             Model model) {
 
+        // Todo registro público en la plataforma crea únicamente cuentas con rol PACIENTE.
+        usuario.setTipoUsuario("PACIENTE");
+
         String password = usuario.getPassword();
         if (password == null || password.trim().isEmpty()) {
             result.rejectValue("password", "error.password", "La contraseña es obligatoria.");

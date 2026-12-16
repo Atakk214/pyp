@@ -54,7 +54,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1/usuarios")
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = {"http://localhost:5173", "http://localhost:3000"})
 public class UsuarioRestController {
 
     private final UsuarioService usuarioService;

@@ -2,6 +2,7 @@ package com.sistemapyp.service;
 
 import com.sistemapyp.model.Usuario;
 import com.sistemapyp.repository.IUsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,9 +17,11 @@ public class UsuarioService {
     private static final LocalDate FECHA_MINIMA_NACIMIENTO = LocalDate.of(1900, 1, 1);
 
     private final IUsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(IUsuarioRepository usuarioRepository) {
+    public UsuarioService(IUsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public List<Usuario> listarTodos() {
@@ -53,7 +56,9 @@ public class UsuarioService {
 
     /**
      * Autentica un usuario por nombre de usuario (username) o documento (idUsuario)
-     * validando contra la base de datos MySQL.
+     * validando su contraseña contra la base de datos.
+     * Soporta contraseñas almacenadas con hash BCrypt y mantiene compatibilidad
+     * temporal con cuentas ficticias anteriores en texto plano.
      */
     public Optional<Usuario> autenticar(String identificador, String password) {
         if (identificador == null || identificador.trim().isEmpty()
@@ -67,7 +72,7 @@ public class UsuarioService {
             encontrado = usuarioRepository.findById(clave);
         }
 
-        return encontrado.filter(u -> u.getPassword() != null && u.getPassword().equals(password));
+        return encontrado.filter(u -> coincidePassword(password, u.getPassword()));
     }
 
     @Transactional
@@ -87,6 +92,11 @@ public class UsuarioService {
 
         validarRangoFechaNacimiento(usuario.getFechaNacimiento());
 
+        // Se exige una contraseña explícita; no se asignan contraseñas fijas predeterminadas.
+        if (usuario.getPassword() == null || usuario.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("La contraseña es obligatoria para registrar un usuario.");
+        }
+
         usuario.setIdUsuario(idLimpio);
         usuario.setNombre(usuario.getNombre().trim());
         if (usuario.getCorreo() != null) {
@@ -101,8 +111,10 @@ public class UsuarioService {
         if (usuario.getTipoUsuario() != null) {
             usuario.setTipoUsuario(usuario.getTipoUsuario().trim().toUpperCase());
         }
-        if (usuario.getPassword() == null || usuario.getPassword().trim().isEmpty()) {
-            usuario.setPassword("1234");
+
+        // Genera el hash de contraseñas con BCrypt solo si aún no está almacenada como hash.
+        if (!esHashBcrypt(usuario.getPassword())) {
+            usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         }
 
         return usuarioRepository.save(usuario);
@@ -140,8 +152,13 @@ public class UsuarioService {
         if (usuario.getTipoUsuario() != null) {
             usuario.setTipoUsuario(usuario.getTipoUsuario().trim().toUpperCase());
         }
+
+        // Si no se envía nueva contraseña, se conserva la existente sin volver a generar hash.
         if (usuario.getPassword() == null || usuario.getPassword().trim().isEmpty()) {
             usuario.setPassword(existente.getPassword());
+        } else if (!usuario.getPassword().equals(existente.getPassword()) && !esHashBcrypt(usuario.getPassword())) {
+            // Solo se aplica hash BCrypt cuando se ingresa una contraseña nueva en texto plano.
+            usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         }
 
         return usuarioRepository.save(usuario);
@@ -159,5 +176,31 @@ public class UsuarioService {
         if (fechaNacimiento != null && fechaNacimiento.isBefore(FECHA_MINIMA_NACIMIENTO)) {
             throw new IllegalArgumentException("La fecha de nacimiento está fuera del rango lógico permitido (debe ser posterior a 1900-01-01).");
         }
+    }
+
+    /**
+     * Verifica si una cadena ya corresponde a un hash BCrypt estándar
+     * (prefijo $2a$, $2b$ o $2y$ y longitud exacta de 60 caracteres).
+     */
+    private boolean esHashBcrypt(String valor) {
+        if (valor == null || valor.length() != 60) {
+            return false;
+        }
+        return valor.startsWith("$2a$") || valor.startsWith("$2b$") || valor.startsWith("$2y$");
+    }
+
+    /**
+     * Compara la contraseña ingresada por el usuario con la almacenada en base de datos.
+     * - Si está en formato BCrypt, usa passwordEncoder.matches().
+     * - Si es un registro ficticio anterior sin hash, aplica comparación temporal.
+     */
+    private boolean coincidePassword(String passwordIngresada, String passwordAlmacenada) {
+        if (passwordAlmacenada == null || passwordAlmacenada.isEmpty()) {
+            return false;
+        }
+        if (esHashBcrypt(passwordAlmacenada)) {
+            return passwordEncoder.matches(passwordIngresada, passwordAlmacenada);
+        }
+        return passwordAlmacenada.equals(passwordIngresada);
     }
 }

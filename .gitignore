@@ -19,6 +19,8 @@ target/
 /nbproject/private/
 /nbbuild/
 /dist/
+frontend/dist/
+frontend/.env.local
 /nbdist/
 build/
 
